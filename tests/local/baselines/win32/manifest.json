@@ -1,21 +1,21 @@
 {
   "approvedBy": "user",
-  "approvedAt": "2026-10-18T00:04:19.967Z",
-  "approvalNote": "User explicitly approved all eight NEW offline-UI screenshots in this session. Old-UI approval is not reused.",
-  "reviewedRunId": "offline-candidates",
-  "verifiedRunId": "offline-candidates",
-  "sourceCommit": "9e8958755eccf4a78d3824b97ffea897c9795647",
+  "approvedAt": "2026-12-07T19:12:23.859Z",
+  "approvalNote": "User approved updating the environment record after all eight regenerated candidates were byte-identical to the approved baseline images. Images unchanged; environment metadata refreshed.",
+  "reviewedRunId": "current-env-candidates",
+  "verifiedRunId": "current-env-candidates",
+  "sourceCommit": "c3cc5a5309e9be06258173fbf1fbe1c0674f41b7",
   "sourceSha256": "0f6c8b3ba0db5c9e40be93be42ed7e6f1276ab83cbeb8379bb69ac7b0204eda4",
   "environment": {
     "platform": "win32",
-    "osRelease": "10.0.26200",
+    "osRelease": "10.0.26300",
     "osVersion": "Windows 11 Pro",
-    "node": "v22.23.2",
+    "node": "v22.23.4",
     "playwright": "1.64.1",
     "browser": "156.0.8078.4",
     "fonts": {
       "count": 562,
-      "inventoryHash": "ab06331d720372cdfbf047a989aae86179e1168033ed473dae03c1a21831b203"
+      "inventoryHash": "89aca4490095bbd6485e064a15c6eb6e0650190a09cd64b3993d686420c2f74a"
     },
     "styleSource": "INDEX.html inline CSS",
     "styleSha256": "2275f6994907d5ea15d39c2cc9c86336a1f85a1668038be21dcc77b3689c45e0",
@@ -23,7 +23,7 @@
     "locale": "zh-CN",
     "colorScheme": "light"
   },
-  "environmentHash": "983aaf2a7f4b4ab64157292150802b6785d20f7d6f00e3223250d2f12e7e4a1f",
+  "environmentHash": "99424cf360ec67a0d855c18e7cff0a68559819c60b084c8c18f1281ce1bf360c",
   "files": [
     {
       "path": "chromium-1280x800/default.png",
