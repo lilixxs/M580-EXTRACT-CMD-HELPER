@@ -33,10 +33,16 @@ async function captureEvidence(page, testInfo, name, locator) {
   const caseId = `${safe(testInfo.title).slice(0, 80)}-${hash(testInfo.title).slice(0, 8)}`;
   const file = path.join(laneDir, 'screenshots', testInfo.project.name, caseId, `${safe(name)}.png`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (locator) await locator.screenshot({ path: file, animations: 'disabled', caret: 'hide', scale: 'css', timeout: 5000 });
-  else await page.screenshot({ ...imageOptions, path: file, timeout: 5000 });
-  await testInfo.attach(name, { path: file, contentType: 'image/png' });
-  return file;
+  try {
+    if (locator) await locator.screenshot({ path: file, animations: 'disabled', caret: 'hide', scale: 'css', timeout: 5000 });
+    else await page.screenshot({ ...imageOptions, path: file, timeout: 5000 });
+    await testInfo.attach(name, { path: file, contentType: 'image/png' });
+    return file;
+  } catch (error) {
+    // Evidence capture is diagnostic only; it must not change a product assertion's verdict.
+    await testInfo.attach(`${name}-capture-error`, { body: Buffer.from(error.message), contentType: 'text/plain' });
+    return null;
+  }
 }
 
 async function captureCandidate(page, testInfo, name) {
