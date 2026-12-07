@@ -39,6 +39,12 @@ npm run verify
 - 修改 EXTRACT 模型后，检查 SRC_NELEM 不整除、源位置越界、目标截断、复制数为 0、变量表达式及重置。ST 输入使用 `:=`，输出 DST/ERR 使用 `=>`。
 - 修改布局或复制逻辑后，另做浏览器人工检查。PLC 程序段是否可编译、可通讯，须在 Control Expert 或实际 PLC 环境验证。
 
+### 本地检测（`npm run test:local`）
+
+- 运行本地功能、布局或截图检测前，读取 README 的“本地检测”节。该套件使用页面真实内联 CSS，不恢复 CDN。
+- `tests/local/baselines/win32/` 是用户审批的测试基线，`docs/images/` 是说明截图。两者不能互用，旧 UI 的审批不能用于新版 UI。
+- 实施步骤见 `docs/plans/local-playwright-visual-testing.md`。该计划已获用户批准适配离线页面，完成步骤后同步勾选。
+
 ## 贡献与文档同步
 - 修改前读取 `CONTRIBUTING.md`。按其中的文档同步规则，在同一提交或同一 PR 中维护受影响的中英文说明、贡献流程和界面截图。
 - 修改项目事实或约束时，同步更新本文件。说明截图不是视觉测试基线。

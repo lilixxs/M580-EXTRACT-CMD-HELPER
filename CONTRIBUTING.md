@@ -30,6 +30,7 @@
 ## 验证
 
 - 默认建议：在项目根目录执行 `npm run verify`（需 Node >= 22；首次需 `npm ci` 与 `npx playwright install chromium`）。PLC 程序段能否编译、能否通讯，只能在 Control Expert 或实际 PLC 环境确认，本地命令不覆盖这一项。
+- 需要功能/布局/视觉检测时使用 `npm run test:local`（细节与退出码见 README「本地检测」节）。它不替代 `npm run verify`，CI 仍只跑 `npm run verify`；`tests/local/*.local.cjs` 不会被 CI 收集。
 - 用户明确跳过测试时：可以跳过，但必须在交付说明中记录「未运行及原因」。不写「测试通过」，不把跳过当成通过。
 - 不擅自修改 CI 配置来绕过检查。CI（`.github/workflows/pages.yml`）保持原样：PR 只跑检查，push 到 `main` 通过后才部署。
 
@@ -58,6 +59,14 @@
   - `configuration-mobile.png`：默认页页头与参数配置区，移动视口 360×900。
 - 重拍时记录：场景、视口尺寸、所依据的 UI 提交号，写入 README 图注。
 - 用默认示例拍摄，不填入真实项目变量名、地址、凭据或其他敏感数据；截图前检查画面内无敏感内容。
+- `docs/images/` 下的图片**只是 README 说明图**，与 `tests/local/baselines/win32/` 的视觉测试基线是两套独立材料：说明图随界面更新重拍，基线只能按下一节的基线规程处理，两者不可互相替代。
+
+## 视觉基线规程
+
+- 基线路径 `tests/local/baselines/win32/<project>/<case>.png`，并在 `tests/local/baselines/win32/manifest.json` 记录审批信息（`approvedBy`、`approvedAt`、`approvalNote`）。
+- 更新基线必须先由用户明确批准候选图，再写入基线目录；基线 PNG 与 manifest 的变更在**同一个 PR** 中提交并审阅 diff。不自行批准、不先改后补。
+- 禁止为消除红灯直接改基线、裁掉核心区域或放宽比较阈值。基线只在同一 OS、字体、浏览器环境下有效；环境变化后须重新生成候选并再次经用户审批。
+- 基线更新不改动其他既有流程：`npm run verify` 的 9 项冒烟、CI 与 Pages 配置保持原样。
 
 ## 提交、推送与部署授权
 
@@ -109,6 +118,7 @@ Read [`AGENTS.md`](AGENTS.md) before modifying anything. It records current proj
 ## Verification
 
 - Default recommendation: run `npm run verify` in the project root. It needs Node >= 22. The first time also run `npm ci` and `npx playwright install chromium`. Whether a generated ST snippet compiles or communicates can only be confirmed in Control Expert or on a real PLC. Local commands do not cover this.
+- For functional, layout or visual detection use `npm run test:local` (details and exit codes are in the README "Local check" section). It does not replace `npm run verify`. CI still runs only `npm run verify`, and `tests/local/*.local.cjs` is never collected by CI.
 - When the user explicitly skips tests: skipping is allowed, but the delivery notes must record "not run and why". Never claim "tests passed". Do not treat a skip as a pass.
 - Do not modify CI configuration to bypass checks. CI (`.github/workflows/pages.yml`) stays as is. PRs run checks only. Pushes to `main` deploy only after checks pass.
 
@@ -137,6 +147,14 @@ Additional rules:
   - `configuration-mobile.png`: default page header and parameter configuration area, mobile viewport 360×900.
 - When re-shooting, record the scenario, viewport size and the UI commit relied upon. Put them in the README caption.
 - Shoot with the default example. Do not fill in real project variable names, addresses, credentials or other sensitive data. Check the image for sensitive content before committing.
+- Images under `docs/images/` are **README illustrations only**. They are a separate material from the visual test baselines in `tests/local/baselines/win32/`. Illustrations are re-shot when the UI changes; baselines follow the rules in the next section. Neither replaces the other.
+
+## Visual baseline conventions
+
+- Baseline paths are `tests/local/baselines/win32/<project>/<case>.png`, with the approval record in `tests/local/baselines/win32/manifest.json` (`approvedBy`, `approvedAt`, `approvalNote`).
+- A baseline may only be updated after the user explicitly approves the candidate images; then write them into the baseline directory. Baseline PNGs and the manifest change go into the **same PR** and are reviewed as a diff. No self-approval, no after-the-fact justification.
+- Never edit a baseline to silence a red run, crop away the core area, or relax the comparison tolerance. A baseline is valid only within the same OS, font and browser environment. After an environment change, regenerate candidates and get a fresh user approval.
+- Baseline updates do not change other existing flows: the 9 smoke tests of `npm run verify`, CI and the Pages configuration stay as they are.
 
 ## Commit, push and deployment authorization
 

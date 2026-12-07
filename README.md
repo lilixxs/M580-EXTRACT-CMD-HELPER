@@ -89,12 +89,42 @@ npm run verify
 
 聚焦单个用例：`npm test -- --grep "SRC_POS 越界"`。若直接执行 `npx playwright test`，须先运行 `npm run build`。
 
+另有本地检测入口 `npm run test:local`（及 `test:local:negative`、`test:local:reporter`），细节见下文「本地检测」节。
+
 ## 自动化测试范围
 
 仓库现有 9 个冒烟用例（`tests/smoke.spec.cjs`），覆盖默认 ST 输出、派生信息、参数联动、不整除、越界、目标截断、`CPY_NELEM = 0`、变量表达式与重置。
 
 - 不覆盖：页面样式、剪贴板行为、真实 PLC 通讯与程序段在 Control Expert 中的编译。
 - 用例保留了针对旧 Tailwind CDN 的网络拦截规则；当前页面不请求任何外部资源，该拦截为空操作。
+
+## 本地检测（`test:local`，仅 Windows）
+
+`npm run test:local` 由 `scripts/local-check.cjs` 编排，在**同一个 commit** 上创建三个独立的临时 git worktree，并行运行三条 lane：`functional`、`layout`、`visual`。端口固定为 `4181`（functional）、`4182`（layout）、`4183`（visual），每个 worktree 有各自的 `node_modules` 与 `dist/`。
+
+前提与行为：
+
+- 环境限定 Windows + Chromium，视口固定 `1280×800` 与 `1024×768`（Playwright 项目名 `chromium-1280x800`、`chromium-1024x768`）。
+- 运行前工作区必须干净：存在未提交改动时以 `ENV_BLOCKED` 退出。不自动提交或暂存，不修改应用源码。检测证据写入已忽略的 `artifacts/`。
+- 首次准备：`npm ci` 与 `npx playwright install chromium`。编排在每个 worktree 内用 `npm ci --offline --ignore-scripts` 安装依赖，检测阶段不联网。
+- 浏览器只允许请求本机页面 `/`、`/index.html`，其余请求一律阻断并计为受阻。样式守卫核对 `INDEX.html` 的真实内联 CSS（body 背景 `rgb(250, 249, 245)`、区块直角、状态徽标颜色），不注入 CDN 或 vendor 脚本。
+- 参数：`--lane functional|layout|visual` 聚焦单条 lane；`--run-id <id>` 指定唯一运行标识，标识重复即拒绝执行；`--candidates` 只生成候选基线。
+- 退出码：`0` 通过、`1` 断言失败、`2` 环境受阻、`3` 基线待审。受阻与基线待审都**不是**通过。
+- 产物：`artifacts/local-check/<run-id>/summary.json` 为汇总，日志位于同级 `logs/<lane>.log`。各 lane 下有 `html/`、`results/`、`screenshots/`。临时 worktree 保留供审计，不自动删除。
+- 剪贴板默认 mock：`navigator.clipboard.writeText` 与 `document.execCommand` 被替换为记录器，不写入系统剪贴板；真实系统剪贴板检测未执行。
+
+视觉基线：
+
+- 基线路径固定为 `tests/local/baselines/win32/<project>/<case>.png`，附 `manifest.json` 审批记录。基线只能与同一 OS、字体、浏览器环境比对，不能跨环境共用；不自动更新，不放宽比较阈值。
+- `npm run test:local -- --candidates` 只生成 8 张候选（默认示例、自定义 SRC_NELEM 无效、目标截断、长变量名 × 2 视口），返回 `baseline-pending`（退出码 `3`），**不记为视觉通过**。
+- 当前内联 CSS 页面的 8 张基线已获用户确认，审批记录见 `manifest.json`。后续 UI 变化须重新生成候选并取得用户批准，不能复用旧 UI 的审批。运行结论以本次 `summary.json` 为准。
+
+检测器自检（验证检测器有效，不等于产品通过）：
+
+- `npm run test:local:negative`：5 个负例 —— `bad-st`（测试层篡改 ST → `failed`）、`moved-control`（注入 CSS 移动控件 → `failed`）、`missing-style`（剥离内联 `<style>` → `blocked`）、`port-in-use`（端口占用 → `blocked`）、`missing-baseline`（基线缺失 → `baseline-pending`）。
+- `npm run test:local:reporter`：校验 lane 报告器把错误正确分类为 `failed` / `blocked` / `baseline-pending`，且不把真实断言失败混入其他类别。
+
+边界：`npm run verify` 仍是 9 项冒烟，CI 与 Pages 工作流不变；`tests/local/*.local.cjs` 不匹配 `npm test` 的默认 `testMatch`，不会进入 CI。
 
 ## CI 与发布
 
@@ -124,6 +154,9 @@ npm run verify
 | [`scripts/build.cjs`](scripts/build.cjs) | 生成发布产物 `dist/index.html` |
 | [`scripts/serve.cjs`](scripts/serve.cjs) | 仅监听本机 4173 端口的测试服务器 |
 | [`tests/smoke.spec.cjs`](tests/smoke.spec.cjs) | 9 个冒烟用例 |
+| [`playwright.local.config.cjs`](playwright.local.config.cjs) | 本地检测配置：chromium、端口 4181–4183、两个视口 |
+| [`scripts/local-check.cjs`](scripts/local-check.cjs) | 本地三 lane 检测编排（`npm run test:local`） |
+| [`tests/local/`](tests/local/) | 三条 lane 的本地用例、支持库与 `baselines/win32/` 截图基线 |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | CI 检查与 Pages 发布工作流 |
 | [`docs/images/`](docs/images/) | README 说明截图 |
 | [`AGENTS.md`](AGENTS.md) | 项目事实与修改约束 |
@@ -222,12 +255,42 @@ What each script does (see `package.json`):
 
 To focus a single case, run `npm test -- --grep "SRC_POS 越界"`. If you run `npx playwright test` directly, run `npm run build` first.
 
+There are also local check entry points: `npm run test:local` (plus `test:local:negative` and `test:local:reporter`). See the "Local check" section below.
+
 ## Automated test scope
 
 The repository has 9 smoke tests in `tests/smoke.spec.cjs`. They cover the default ST output, derived values, parameter linkage, non-divisible SRC_NELEM, out-of-range positions, destination truncation, `CPY_NELEM = 0`, variable expressions and reset.
 
 - Not covered: page styling, clipboard behavior, real PLC communication and compilation of the snippet in Control Expert.
 - The tests keep an interception rule for the old Tailwind CDN. The current page requests no external resource, so the rule is a no-op.
+
+## Local check (`test:local`, Windows only)
+
+`npm run test:local`, orchestrated by `scripts/local-check.cjs`, creates three independent temporary git worktrees at the **same commit** and runs three lanes in parallel: `functional`, `layout` and `visual`. Ports are fixed: `4181` (functional), `4182` (layout), `4183` (visual). Each worktree has its own `node_modules` and `dist/`.
+
+Prerequisites and behaviour:
+
+- The environment is limited to Windows + Chromium, with fixed viewports `1280×800` and `1024×768` (Playwright projects `chromium-1280x800` and `chromium-1024x768`).
+- The working tree must be clean before running. Uncommitted changes cause `ENV_BLOCKED`. The tool does not stage or commit changes. It preserves application source and writes evidence under the ignored `artifacts/` directory.
+- First-time setup: `npm ci` and `npx playwright install chromium`. Inside each worktree the orchestrator runs `npm ci --offline --ignore-scripts`; the check phase uses no network.
+- The browser only permits local page requests to `/` and `/index.html`. Other requests are aborted and counted as blocked. A style guard checks the real inline CSS of `INDEX.html`: canvas colour, square corners and status badge colours. No CDN or vendor script is injected.
+- Options: `--lane functional|layout|visual` focuses one lane; `--run-id <id>` sets a unique run identifier (a duplicate ID is refused); `--candidates` generates candidate baselines only.
+- Exit codes: `0` passed, `1` failed, `2` blocked, `3` baseline-pending. Blocked and baseline-pending are **not** passes.
+- The summary is `artifacts/local-check/<run-id>/summary.json`. Logs are stored alongside it under `logs/<lane>.log`. Each lane writes `html/`, `results/` and `screenshots/`. Temporary worktrees remain available for audit and are not deleted automatically.
+- The clipboard is mocked by default: `navigator.clipboard.writeText` and `document.execCommand` are replaced by recorders and never touch the system clipboard. Real system clipboard detection has not been executed.
+
+Visual baselines:
+
+- Baselines live at `tests/local/baselines/win32/<project>/<case>.png` with an approval record in `manifest.json`. A baseline is only comparable within the same OS, font and browser environment; it is never shared across environments, never auto-updated and never relaxed in tolerance.
+- `npm run test:local -- --candidates` generates only the 8 candidates (default example, invalid custom SRC_NELEM, destination truncation, long variable name × 2 viewports) and returns `baseline-pending` (exit code `3`). This is **not** a visual pass.
+- The user approved the eight baselines for the current inline-CSS page. The approval record is in `manifest.json`. UI changes require new candidates and explicit user approval. An old UI approval cannot approve a new UI. Use the current `summary.json` for the run verdict.
+
+Detector self-checks (they validate the detector, not the product):
+
+- `npm run test:local:negative`: five negative controls — `bad-st` (ST tampered in the test layer → `failed`), `moved-control` (CSS injected to move a control → `failed`), `missing-style` (inline `<style>` stripped → `blocked`), `port-in-use` (port occupied → `blocked`), `missing-baseline` (baseline missing → `baseline-pending`).
+- `npm run test:local:reporter`: verifies that the lane reporter classifies errors as `failed` / `blocked` / `baseline-pending` and does not merge real assertion failures into other categories.
+
+Boundary: `npm run verify` still runs the 9 smoke tests, and CI/Pages stay unchanged. `tests/local/*.local.cjs` does not match the default `testMatch` of `npm test`, so it never enters CI.
 
 ## CI and publishing
 
@@ -257,6 +320,9 @@ Workflow: `.github/workflows/pages.yml`.
 | [`scripts/build.cjs`](scripts/build.cjs) | Produces the publish artifact `dist/index.html` |
 | [`scripts/serve.cjs`](scripts/serve.cjs) | Test server listening on port 4173, local host only |
 | [`tests/smoke.spec.cjs`](tests/smoke.spec.cjs) | 9 smoke tests |
+| [`playwright.local.config.cjs`](playwright.local.config.cjs) | Local check config: chromium, ports 4181–4183, two viewports |
+| [`scripts/local-check.cjs`](scripts/local-check.cjs) | Orchestrator of the three local lanes (`npm run test:local`) |
+| [`tests/local/`](tests/local/) | Local lane specs, support code and the `baselines/win32/` screenshot baselines |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | CI check and Pages publishing workflow |
 | [`docs/images/`](docs/images/) | Documentation screenshots for this README |
 | [`AGENTS.md`](AGENTS.md) | Project facts and modification constraints |
