@@ -2,8 +2,8 @@
  * EXTRACT 指令生成工具 INDEX.html —— Chromium 基础冒烟回归
  * 范围：仅测试用户可见 DOM 行为与输出（ST 文本、校验列表、派生信息、状态徽标），
  *       不直接调用页面内部函数（render/buildModel/genST）。
- * 注明：本文件只测功能逻辑，不测样式。Tailwind CDN 通过 page.route 空响应隔离外网，
- *       因此页面外观无法还原，不得断言任何 CSS 类生效情况。
+ * 注明：本文件只测功能逻辑，不断言样式。当前页面（INDEX.html:7-8）已采用纯内联 CSS
+ *       且不请求任何外部资源，保留的 Tailwind CDN page.route 拦截规则当前为空操作。
  * 运行环境由主 agent 提供：baseURL=http://127.0.0.1:4173，测试目标为发布后的 /index.html。
  */
 const { test, expect } = require('@playwright/test');

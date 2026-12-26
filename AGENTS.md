@@ -43,7 +43,7 @@ npm run verify
 
 - 运行本地功能、布局或截图检测前，读取 README 的“本地检测”节。该套件使用页面真实内联 CSS，不恢复 CDN。
 - `tests/local/baselines/win32/` 是用户审批的测试基线，`docs/images/` 是说明截图。两者不能互用，旧 UI 的审批不能用于新版 UI。
-- 实施步骤见 `docs/plans/local-playwright-visual-testing.md`。该计划已获用户批准适配离线页面，完成步骤后同步勾选。
+- 离线页面本地检测规划已全部完成并合入 `main`（提交 `839b2ea`），`docs/plans/local-playwright-visual-testing.md` 作为已归档的实施与验收参考文档保留。
 
 ## 贡献与文档同步
 - 修改前读取 `CONTRIBUTING.md`。按其中的文档同步规则，在同一提交或同一 PR 中维护受影响的中英文说明、贡献流程和界面截图。
