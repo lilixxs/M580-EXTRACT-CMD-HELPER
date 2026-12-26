@@ -20,7 +20,7 @@
 - 分支 `plan/local-playwright-visual` 最初基于 `4d17ac3`，本次整合基于 `origin/main` 的 `0321a5e`。当前应用是 EXTRACT，不是 ADDM/ADDMX。
 - Node >= 22，Playwright 锁定为 `1.64.1`。`npm test` 先构建 `dist/index.html`，再执行 9 项功能回归。
 - 最新页面内置全部 CSS，不加载外部资源。现有冒烟测试保留旧 CDN 拦截但不触发，默认配置固定端口 `4173`、单 worker，仅失败时截图。
-- 依据：`package.json:6-9`、`playwright.config.cjs:5,12-22`、`scripts/serve.cjs:22`、`scripts/build.cjs:6-9`、`tests/smoke.spec.cjs:19-22`。
+- 依据：`package.json:6-9`、`playwright.config.cjs:5,12-22`、`scripts/serve.cjs:7,26`、`scripts/build.cjs:6-9`、`tests/smoke.spec.cjs:19-22`。
 
 ## 1 范围与不改边界
 
@@ -31,7 +31,7 @@
 ## 2 基础设施（协调 agent 独占，先于分发固定 commit）
 
 - `scripts/serve.cjs`：支持环境变量 `LOCAL_CHECK_PORT`，默认 `4173`，保持现有行为兼容。
-- 新增 `playwright.local.config.cjs`、`tests/local/support/**`、编排脚本 `scripts/local-check.cjs`、`package.json` 入口 `test:local`（**拟新增命令，不得写成现有命令**）。
+- 已新增并实现 `playwright.local.config.cjs`、`tests/local/support/**`、编排脚本 `scripts/local-check.cjs`，以及 `package.json:10-12` 中的 `test:local`、`test:local:negative`、`test:local:reporter` 入口。
 - 本地测试统一后缀 `*.local.cjs`，`testMatch` 只匹配该后缀，避免现有 CI 默认发现；普通 `npm test` 行为不变。
 - 基础设施就绪后再分发固定 commit 给实现 agent。
 - 协调者先核对实际工作目录、分支和文件归属。任一 worker 越界修改共享文件时停止整合。
@@ -65,8 +65,8 @@
 ## 6 证据与产物
 
 - 成功与失败均收证据：`artifacts/local-check/<run-id>/<lane>/` 下 `html`、`results`、`screenshots`；各 worktree 天然隔离，协调者按清单汇总至自己目录的相同 run-id，不覆盖。
-- 根 `summary.json` 由协调者单写。manifest 含：commit、源码 hash、OS 版本、Node/Playwright/浏览器版本、字体、viewport、内联 CSS hash、端口、lane、用例与基线 hash。
-- `.gitignore` 增加 `artifacts/` 由协调者改（本轮不改）。基线固定为 `tests/local/baselines/win32/<project-name>/<case>.png`。项目名为 `chromium-1280x800` 和 `chromium-1024x768`。
+- 根 `summary.json` 由协调者单写。静态基线 `tests/local/baselines/win32/manifest.json` 记录审批信息、`sourceCommit`、`sourceSha256`、`environment`（OS 版本、Node/Playwright/浏览器版本、字体、内联 CSS hash 等）、`environmentHash` 与 `files`（基线文件 hash 与尺寸）；运行时产物 `environment-<project>.json`（`tests/local/support/fixtures.cjs:99-103`）记录 `lane`、`port`、`viewport` 等运行环境信息，`lane-result.json`（`tests/local/support/reporter.cjs:38-44`）记录 `lane` 与 `tests` 用例明细。
+- `.gitignore` 已增加 `artifacts/` 忽略规则（见 `.gitignore:11`）。基线固定为 `tests/local/baselines/win32/<project-name>/<case>.png`。项目名为 `chromium-1280x800` 和 `chromium-1024x768`。
 - 首次候选只写入 `artifacts/.../baseline-candidates`，不写正式基线目录。候选生成成功不等于视觉回归通过。
 
 ## 7 截图稳定性与基线纪律
@@ -84,7 +84,7 @@
 - 成功须有 8 张基线的比较证据。图像不匹配时保留 expected/actual/diff 与 trace；其他失败保留可取得的截图与 trace，不伪造不存在的期望图。
 - 汇总区分通过、断言失败、环境受阻、基线待审、未执行。后三类不能记为通过。除全部必选检测通过外，编排入口均返回非 0；未获授权的真实剪贴板检测单独列为未执行。
 - 必选套件禁用 `.only`、`.skip` 和 `.fixme`。零用例、缺失 lane 报告或缺失必需截图均不能形成通过结论。
-- `test:local` 等新入口在本规划中标为拟新增。实现完成并验证后，再更新运行文档。
+- `test:local`、`test:local:negative`、`test:local:reporter` 入口已在 `package.json:10-12` 实现，运行与验收说明已同步至 `README.md`（中文「本地检测」节 `README.md:101-127` 及英文对应章节）。
 
 ## 9 本轮边界
 

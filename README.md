@@ -159,6 +159,7 @@ npm run verify
 | [`tests/local/`](tests/local/) | 三条 lane 的本地用例、支持库与 `baselines/win32/` 截图基线 |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | CI 检查与 Pages 发布工作流 |
 | [`docs/images/`](docs/images/) | README 说明截图 |
+| [`docs/plans/`](docs/plans/) | 本地并行检测规划与验收记录 |
 | [`AGENTS.md`](AGENTS.md) | 项目事实与修改约束 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 贡献流程与文档同步规则 |
 | [`claude_code_light_ui_style_guide.md`](claude_code_light_ui_style_guide.md) | 当前界面遵循的浅色直角风格指南 |
@@ -325,6 +326,7 @@ Workflow: `.github/workflows/pages.yml`.
 | [`tests/local/`](tests/local/) | Local lane specs, support code and the `baselines/win32/` screenshot baselines |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | CI check and Pages publishing workflow |
 | [`docs/images/`](docs/images/) | Documentation screenshots for this README |
+| [`docs/plans/`](docs/plans/) | Local parallel check plans and acceptance records |
 | [`AGENTS.md`](AGENTS.md) | Project facts and modification constraints |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow and documentation sync rules |
 | [`claude_code_light_ui_style_guide.md`](claude_code_light_ui_style_guide.md) | The light, square-corner UI style guide the page follows |
