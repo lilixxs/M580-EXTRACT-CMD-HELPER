@@ -96,7 +96,7 @@ npm run verify
 仓库现有 9 个冒烟用例（`tests/smoke.spec.cjs`），覆盖默认 ST 输出、派生信息、参数联动、不整除、越界、目标截断、`CPY_NELEM = 0`、变量表达式与重置。
 
 - 不覆盖：页面样式、剪贴板行为、真实 PLC 通讯与程序段在 Control Expert 中的编译。
-- 用例保留了针对旧 Tailwind CDN 的网络拦截规则；当前页面不请求任何外部资源，该拦截为空操作。
+- 当前页面采用纯内联离线 CSS，不请求任何外部资源，冒烟用例不再注册旧 Tailwind CDN 网络拦截规则。
 
 ## 本地检测（`test:local`，仅 Windows）
 
@@ -263,7 +263,7 @@ There are also local check entry points: `npm run test:local` (plus `test:local:
 The repository has 9 smoke tests in `tests/smoke.spec.cjs`. They cover the default ST output, derived values, parameter linkage, non-divisible SRC_NELEM, out-of-range positions, destination truncation, `CPY_NELEM = 0`, variable expressions and reset.
 
 - Not covered: page styling, clipboard behavior, real PLC communication and compilation of the snippet in Control Expert.
-- The tests keep an interception rule for the old Tailwind CDN. The current page requests no external resource, so the rule is a no-op.
+- The current page uses pure inline offline CSS and requests no external resources, so the smoke tests no longer register an interception rule for the old Tailwind CDN.
 
 ## Local check (`test:local`, Windows only)
 
