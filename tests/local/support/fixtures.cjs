@@ -3,6 +3,7 @@ const path = require('node:path');
 const { test: base, expect } = require('@playwright/test');
 const { root, runId, lane, laneDir } = require('./paths.cjs');
 const { hash, environment, sourceEvidence } = require('./environment.cjs');
+const { EXPECTED_BASELINE_COUNT, EXPECTED_BASELINE_PATHS } = require('./baseline-matrix.cjs');
 
 const LONG_NAME = 'Source_Array_For_Local_Visual_Regression_0123456789';
 const isCandidateMode = process.env.LOCAL_CHECK_MODE === 'candidates';
@@ -70,11 +71,9 @@ async function assertApprovedBaseline(testInfo) {
   const current = JSON.parse(fs.readFileSync(path.join(laneDir, `environment-${testInfo.project.name}.json`), 'utf8'));
   if (!approved.approvedBy || !approved.approvedAt || !approved.approvalNote) throw new Error('BASELINE_PENDING: approval record missing');
   if (approved.environmentHash !== current.environmentHash) throw new Error('ENV_BLOCKED: baseline environment changed');
-  const expectedPaths = ['chromium-1280x800', 'chromium-1024x768'].flatMap(project =>
-    ['default', 'nelem-custom-invalid', 'truncation', 'long-name'].map(name => `${project}/${name}.png`));
   const approvedPaths = (approved.files || []).map(item => item.path);
-  if (approvedPaths.length !== 8 || new Set(approvedPaths).size !== 8
-    || !expectedPaths.every(file => approvedPaths.includes(file))) {
+  if (approvedPaths.length !== EXPECTED_BASELINE_COUNT || new Set(approvedPaths).size !== EXPECTED_BASELINE_COUNT
+    || !EXPECTED_BASELINE_PATHS.every(file => approvedPaths.includes(file))) {
     throw new Error('BASELINE_PENDING: the eight approved baseline paths must exactly match the frozen matrix');
   }
   for (const item of approved.files || []) {

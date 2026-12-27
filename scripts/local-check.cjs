@@ -3,11 +3,15 @@ const path = require('node:path');
 const net = require('node:net');
 const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
+const {
+  BASELINE_PROJECTS,
+  BASELINE_CASES,
+  EXPECTED_BASELINE_COUNT
+} = require('../tests/local/support/baseline-matrix.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ports = { functional: 4181, layout: 4182, visual: 4183 };
-const caseCounts = { functional: 16, layout: 12, visual: 8 };
-const hash = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
+const caseCounts = { functional: 16, layout: 12, visual: EXPECTED_BASELINE_COUNT };
 const args = process.argv.slice(2);
 const options = {};
 for (let i = 0; i < args.length; i++) {
@@ -53,6 +57,7 @@ function probePort(port) {
 }
 
 async function runLane(lane) {
+  const { hash } = require('../tests/local/support/environment.cjs');
   const worktree = path.join(process.env.LOCALAPPDATA, 'Temp/opencode', `local-check-${hash(root).slice(0, 8)}-${runId}-${lane}`);
   const log = fs.createWriteStream(path.join(output, 'logs', `${lane}.log`), { flags: 'wx' });
   const result = { lane, port: ports[lane], status: 'blocked', worktree };
@@ -95,14 +100,14 @@ async function runLane(lane) {
     }
     if (lane === 'visual' && options.candidates && result.status === 'baseline-pending') {
       const candidates = [];
-      for (const project of ['chromium-1280x800', 'chromium-1024x768']) {
-        for (const name of ['default', 'nelem-custom-invalid', 'truncation', 'long-name']) {
+      for (const project of BASELINE_PROJECTS) {
+        for (const name of BASELINE_CASES) {
           const file = path.join(output, lane, 'baseline-candidates', project, `${name}.png`);
           if (fs.existsSync(file)) candidates.push({ path: path.relative(output, file), sha256: hash(fs.readFileSync(file)) });
         }
       }
       result.candidates = candidates;
-      if (candidates.length !== 8) { result.status = 'blocked'; result.error = 'Eight candidate images are required'; }
+      if (candidates.length !== EXPECTED_BASELINE_COUNT) { result.status = 'blocked'; result.error = 'Eight candidate images are required'; }
     }
   } catch (error) {
     result.error = error.message;
@@ -122,9 +127,10 @@ async function runLane(lane) {
     if (!fs.existsSync(npmCli)) throw new Error('ENV_BLOCKED: run this tool through npm run test:local');
     const { chromium } = require('playwright');
     if (!fs.existsSync(chromium.executablePath())) throw new Error('ENV_BLOCKED: run npx playwright install chromium first');
+    const { hash, inlineStyles } = require('../tests/local/support/environment.cjs');
     summary.commit = git('rev-parse', 'HEAD');
     summary.sourceSha256 = hash(fs.readFileSync(path.join(root, 'INDEX.html')));
-    summary.inlineStyleSha256 = hash(require('../tests/local/support/environment.cjs').inlineStyles());
+    summary.inlineStyleSha256 = hash(inlineStyles());
     if (options.inject === 'port-in-use') {
       occupied = net.createServer();
       await new Promise((resolve, reject) => { occupied.once('error', reject); occupied.listen(ports[options.lane], '127.0.0.1', resolve); });
